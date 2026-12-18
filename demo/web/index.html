@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comment-to-DM automations</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="intro"><div class="grid">
+  <div>
+    <h1>An automation is a graph.</h1>
+    <p class="lead">You describe what should happen. The system keeps it as a graph, and follows it for every person who comments.</p>
+    <div class="tag">You say</div>
+    <div class="said">When someone comments “pricing”, reply, ask for their email, then send them the link.</div>
+    <div class="quiet">Through a form, the API, or an AI agent.</div>
+    <button class="primary" id="start">See it run</button>
+  </div>
+  <div class="card">
+    <div class="tag">It becomes</div>
+    <div id="introGraph"></div>
+  </div>
+</div></section>
+
+<section id="demo" class="hide">
+  <header>
+    <span class="brand">Comment-to-DM automations</span>
+    <div class="pick" id="pick"><span class="tag">Automation</span></div>
+    <button class="quiet" id="how">How it works</button>
+  </header>
+  <div class="stage">
+    <div class="pane">
+      <div class="phead"><span class="tag">1 · Pick a scenario</span></div>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="pane">
+      <div class="phead"><span class="tag">2 · The path it takes</span></div>
+      <div id="graph"></div>
+    </div>
+    <div class="pane panel">
+      <div class="phead"><span class="tag">3 · What the system does</span></div>
+      <div class="verdict" id="verdict"></div>
+      <div id="log"></div>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

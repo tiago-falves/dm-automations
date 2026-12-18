@@ -10,6 +10,7 @@ This is the long version of the [README](README.md), in the same order. The four
 6. [Running it](#6-running-it)
 7. [Why a purpose-built engine](#7-why-a-purpose-built-engine)
 8. [Build order, questions, out of scope](#8-build-order-questions-out-of-scope)
+9. [The working demo](#9-the-working-demo)
 
 ---
 
@@ -342,7 +343,7 @@ The same Meta page adds a volume ceiling: an Instagram professional account that
 
 **Constraint tests.** [`schema-tests.sql`](schema-tests.sql) tries to break each database rule on Postgres 16. All 18 attempts are refused: a duplicate webhook, a second run from one comment, a second open run, editing or deleting a version, a run on another automation's version, going live without a version or without `live_since`, three kinds of incoherent run, an ended run with no result, a second send from one step, a second private or public reply to one comment, `sending` without a time, a third attempt, and reopening a run while a newer one is open. It also checks that a budget hands out exactly as many tickets as it holds, that a timed-out run can reopen, and the pick order.
 
-**Scenario tests.** Real Postgres, the real engine, a fake platform that can delay, duplicate, reorder and drop events, and a fake clock, so a 24-hour wait takes milliseconds. Each scenario also runs with the worker killed at every commit point. The working version already has one test per promise in the README, a killed and a frozen worker, races between two workers, 2,000 conversations under random faults and the 20,000-comment post ([`test/`](test)); the full list is:
+**Scenario tests.** Real Postgres, the real engine, a fake platform that can delay, duplicate, reorder and drop events, and a fake clock, so a 24-hour wait takes milliseconds. Each scenario also runs with the worker killed at every commit point. What the working demo already tests: [§9](#9-the-working-demo).
 
 1. Happy path, and a returning person whose email is saved.
 2. A reply without an email: result `replied_without_email`, nothing more sent.
@@ -435,3 +436,59 @@ After every test: no person got the same message twice from one step, every run 
 3. Should an AI agent be able to publish an automation on its own? My default: agents draft and simulate, and a person publishes, unless the owner allows otherwise.
 
 **Out of scope.** The builder UI, analytics, billing, platforms beyond Instagram and Facebook (each is a send adapter plus plug-ins), and multi-region: Meta's limits bind long before one Postgres does.
+
+---
+
+## 9. The working demo
+
+A small version of this design that runs, to show the hard parts work: the engine on Postgres, following any automation's JSON graph; a pretend Instagram that can fail on purpose; and one page where you pick an automation and a scenario and watch each step. Three results stand out, each one a test below: nobody receives the same message twice, even when a worker is killed mid-send, freezes after recording a send, or races another worker, though Instagram, like Meta, has no idempotency key for DMs; 2,000 conversations under random faults on four workers lose and double nothing; and a 20,000-comment viral post leaves at 90% of Meta's hourly limit in about 30 hours, with nothing dropped and other accounts unaffected.
+
+### Running it
+
+```bash
+cd demo
+npm install
+npm start          # http://localhost:3000, with its own Postgres; Node 22.18+, nothing to configure
+npm run story      # Ana's pricing conversation, step by step in the terminal
+docker run -d --name pg-test -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+npm test           # about 20 minutes with the chaos and viral tests; npm run test:quick takes a minute
+```
+
+### How it is built
+
+| Where | What |
+|---|---|
+| `demo/src/core` | The pure part: the graph, one file per block, the interpreter, the publish checks, Meta's delivery rules. No I/O, so each piece is tested as a plain function |
+| `demo/src/engine` | The engine on Postgres: the Matcher, `advance()`, the Sender with its budgets and delivery check, the sweep for timers and the catch-up |
+| `demo/src/adapters` | The pretend Instagram, the clock, the database connection |
+| `demo/src/http`, `demo/src/demo` | The webhook and automation routes, and the demo page's controls |
+| `demo/examples`, `pricing-automation.json` | The two automations loaded at start, pricing and webinar; any valid graph runs the same way |
+| `demo/web`, `demo/API.md` | The demo page, and the routes it drives |
+
+The platform, the clock and the activity feed sit behind interfaces (`demo/src/ports.ts`), so tests swap in a pretend Instagram and a fake clock. The database deliberately does not: the engine is built on Postgres guarantees (row locks, unique indexes), and [`schema.sql`](schema.sql) is loaded as written.
+
+The pretend Instagram keeps comments, DM threads and comment replies in memory, applies Meta's rules (one private reply per comment, DMs only inside the 24-hour window), echoes every message the account sends, and records every message that reached it, which is what the tests check for duplicates. Each fault can be switched on alone: duplicated or lost webhooks, a call that times out after delivering, a call that dies before reaching it, slow calls, rate limits, an expired login, and failing reads.
+
+### What each test proves
+
+| File (`demo/test`) | What it proves, and how |
+|---|---|
+| `core.test.ts` | Blocks and checks as plain functions: keyword matching ignores case, accents and emoji; one address or none; the 24-hour rule and loops refused at publish; keyword clashes; only a reply sent after the question answers it |
+| `pricing.test.ts` | The pricing conversation end to end: the link, a returning person, a reply without an email, no reply, and an email two days late that reopens the run |
+| `promises.test.ts` | One test per promise in the README's section 4, named by the promise's own words: the send record, the delivery check (found, missing, unclear), reply against timeout, duplicates, edit and pause, take-over, the budget and its order, a crash, rate limits, an expired login, a lost comment webhook, a step that keeps failing |
+| `proof.test.ts` | A worker killed mid-send, whether or not Instagram got the message: delivered once. A worker frozen after recording a send: the others resend after a minute and the frozen one never calls late. Two automations asking at once: one question, both links. Four races run for real on two workers, 15 rounds each: reply against timeout, a duplicated comment, two comments in one second, a late email delivered twice |
+| `chaos.test.ts` | 2,000 seeded random people on four workers while webhooks are lost and duplicated, calls time out after delivering or die before it, and rate limits hit: each person has exactly one conversation, every send settles, every email got its link (or its failure is on record), and no message reached anyone twice |
+| `viral.test.ts` | 20,000 comments on one post: never over 750 in any hour, done in about 30 hours, a link mid-backlog within 5 seconds, another account's DM within 5 seconds |
+| `http.test.ts`, `examples.test.ts` | The webhook answers only once stored; an agent's automation is refused with the checker's issues or goes live; every example runs end to end |
+
+### Where the demo is simpler than the design
+
+- **Timers.** No pg-boss: a sweep reads `runs.wake_at` every 50 ms. That column is already the only copy of each timer, so the guarantees are the same; this is the step [§6](#6-running-it) plans at 10 times the load.
+- **One question at a time.** Same behaviour, different mechanism: instead of `contacts.turn_run_id`, a run that would ask while an older open run of the person asks waits at `waiting_for = 'start'` and rechecks every minute.
+- **`unknown` sends** are never resent and the run carries on, but they are not rechecked at 10 minutes, 1 hour and 6 hours.
+- **Automations API.** Over HTTP, only creating (which publishes at once) and reading automations. Pause and resume exist in the engine and the demo page drives them; Stop, validate on its own, simulate, run lists, run detail and retry are not built.
+- **Edits.** Open runs stay on their version; moving them to the new one is not built.
+- **Keyword overlap** is checked by exact keyword; if a comment still matches two automations, only the first starts a run.
+- **Blocks.** No `delay`, and of the branch conditions only `email is set`; the public reply is an option of the trigger rather than its own block.
+- **Account breaker.** Opens on an expired login or a rate limit, and closes on reconnect or when the wait ends; no error count, probe or usage headers.
+- **Operations.** No alerts, retention jobs, webhook-subscription check, recipient-id check, row-level security or token encryption. One Node process runs everything, and there is no Facebook, dashboard or MCP tool.

@@ -1,0 +1,32 @@
+// Plays a script on the engine: select (a reset), then each call, waiting until the engine is quiet after each.
+import {engine, live} from './api.js';
+
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+// Quiet: no activity for 700 ms, no run running, and the send queue settled (or stalled: a crashed send
+// stays "sending" until its delivery check, a simulated minute later).
+async function quiet() {
+  await sleep(300);
+  let sent = -1, moved = 0;
+  for (let i = 0; i < 1200; i++) {
+    const s = live.state, q = s.queue, now = Date.now();
+    if (q.sent !== sent) [sent, moved] = [q.sent, now];
+    const busy = s.runs.some(r => r.status === 'running') || (q.queued || q.sending) && now - moved < 3000;
+    if (now - live.lastActivity > 700 && !busy) return;
+    await sleep(100);
+  }
+}
+
+export async function play(auto, other, script, author = 'Ana') {
+  await engine.select(auto.id);
+  await quiet();
+  const events = [];
+  live.onActivity = e => events.push(e);
+  for (const [call, arg, flag] of script) {
+    if (call === 'comment') await engine.comment(author, arg === 'other' ? other.keyword : arg ?? auto.keyword);
+    else if (call === 'dm') await engine.dm(author, arg, flag === 'atTimeout');
+    else await engine[call](arg);
+    if (flag !== 'now') await quiet();
+  }
+  live.onActivity = null;
+  return {events, state: live.state};
+}

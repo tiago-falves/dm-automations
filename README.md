@@ -103,7 +103,7 @@ Details: [Detailed design §5.3](DETAILED_DESIGN.md#53-viral-posts-and-rate-limi
 - **Meta never delivers a comment.** A catch-up check every 10 minutes finds it, and the once-only intake stops it from starting a second conversation.
 - **One conversation keeps failing** because of a bug. After three attempts it ends as `error` and is flagged; every other conversation carries on.
 
-Every database rule has been tested against Postgres 16: all 18 attempts to break them are refused. Each promise in this section also has a test against the working engine ([Run it](#run-it)).
+Every database rule has been tested against Postgres 16: all 18 attempts to break them are refused. Each promise in this section also has a test against the working engine ([Run it](#a-working-demo)).
 
 Details: [Detailed design §5.4–5.5](DETAILED_DESIGN.md#54-when-things-fail) · [`schema-tests.sql`](schema-tests.sql)
 
@@ -122,46 +122,12 @@ Plan, questions and scope: [Detailed design §8](DETAILED_DESIGN.md#8-build-orde
 
 ---
 
-## Run it
+## Working demo
 
-A small working version of this design: the engine on Postgres, a pretend Instagram that can fail on purpose, and a demo page. It needs Node 22.18 or later; there is nothing to configure and no API key.
+The design above is the submission. As a companion, a small demo illustrates how it handles a few edge cases: **[live demo](https://dm-automations-production.up.railway.app)**. It is deliberately minimal and is not a production implementation.
 
-```bash
-npm install
-npm start          # http://localhost:3000, with its own Postgres in ./.pgdata
-npm run story      # Ana's pricing conversation, told step by step in the terminal
-```
+Pick an automation and a scenario: a normal conversation, a reply and a timeout arriving together, a worker dying mid-send, a viral post. The page shows the path taken through the graph and what the system did at each step. Behind it run the engine from this design, on Postgres, and a pretend Instagram that fails on purpose.
 
-The tests use a real Postgres (any version from 15, with trust access on port 5433):
-
-```bash
-docker run -d --name pg-test -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
-npm run test:quick # about a minute
-npm test           # adds the chaos test (2,000 conversations with random faults) and the 20,000-comment viral post, about 20 minutes
-```
-
-| Where | What |
-|---|---|
-| `src/core` | The pure part: the graph, one file per block, the interpreter, the publish checks, Meta's delivery rules |
-| `src/engine` | The engine on Postgres: matcher, run engine (`advance`), send queue and budget, timers and catch-up |
-| `src/adapters` | The pretend Instagram, the clock, the database connection |
-| `src/demo`, `src/http` | The demo page's server |
-| `examples`, `pricing-automation.json` | Two automations the demo loads; any valid graph runs the same way |
-| `test` | One test per promise above, the pricing story, a killed and a frozen worker, races between two workers, chaos, the viral post |
-
-### What the working version simplifies
-
-The design above is the target. The working version proves its core and takes these shortcuts:
-
-- **Timers.** No pg-boss: a sweep reads `runs.wake_at`, which the design already keeps as the only copy of each timer.
-- **One question at a time.** No `contacts.turn_run_id`: a run that would ask while an older open run of the person asks stays at `waiting_for = 'start'` and rechecks every minute. The person is still asked once, and one answer serves both automations.
-- **`unknown` sends** are flagged and never resent, but not rechecked at 10 minutes, 1 hour and 6 hours.
-- **Automations API.** Over HTTP, only creating (which also publishes) and reading automations. Pause and resume exist in the engine (the demo page drives them); Stop is not built. Validate on its own, simulate, run lists, run detail and retry are not built.
-- **Edits.** Open runs stay on their version; moving them to an edited version is not built.
-- **Keyword overlap** is checked at publish by exact keyword. If a comment still matches two automations ("price" and "pricing"), only the first starts a run.
-- **Blocks.** No `delay` block, and of the branch conditions only `email is set`. The public reply is an option of the trigger, not a `reply_to_comment` block. The plug-in interface (`Block`, in `src/core/blocks/block.ts`) has no `platforms` field.
-- **Account breaker.** Opens on an expired login or a rate limit with a retry time, not after 5 server errors in a minute; it closes on reconnect or when that time passes, with no probe. Meta's usage headers are not read.
-- **Operations.** No alerts, retention jobs, monthly partitions, webhook-subscription check, recipient-id check, row-level security or token encryption.
-- **Platform.** A pretend Instagram stands in for Meta, and everything runs in one Node process. No Facebook, dashboard, simple form or MCP tools.
+How it is built, how to run it and what the tests prove: [Detailed design §9](DETAILED_DESIGN.md#9-the-working-demo).
 
 **Files:** [DETAILED_DESIGN.md](DETAILED_DESIGN.md) · [schema.sql](schema.sql) · [schema-tests.sql](schema-tests.sql) · [pricing-automation.json](pricing-automation.json) · [AI_USAGE.md](AI_USAGE.md) (my work and the AI's)
