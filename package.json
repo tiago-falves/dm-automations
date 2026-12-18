@@ -1,0 +1,10 @@
+{
+  "name": "dm-automations",
+  "private": true,
+  "description": "Deploy entry point: the code lives in demo/.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "postinstall": "npm --prefix demo ci",
+    "start": "npm --prefix demo start"
+  }
+}
