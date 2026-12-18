@@ -90,3 +90,16 @@ test('An email two days after the timeout reopens the conversation and sends the
   assert.deepEqual(w.dmsTo('ana'), [QUESTION, LINK]);
   assert.ok(w.activity.events.some((e) => e.kind === 'run_reopened'));
 });
+
+test('A message she wrote just before the question never answers it, even seconds before', async () => {
+  const w = await world(db.pool);
+  await w.writes('ana', 'hello??');
+  await w.settle();
+  await w.passes(2_000); // inside the few seconds allowed for clock differences
+  await w.comments('ana', 'pricing');
+  await w.settle();
+  await w.passes('2d');
+
+  assert.deepEqual(w.dmsTo('ana'), [QUESTION]);
+  assert.equal((await w.runOf('ana')).result, 'no_reply');
+});

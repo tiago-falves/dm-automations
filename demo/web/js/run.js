@@ -24,6 +24,7 @@ export async function play(auto, other, script, author = 'Ana') {
   for (const [call, arg, flag] of script) {
     if (call === 'comment') await engine.comment(author, arg === 'other' ? other.keyword : arg ?? auto.keyword);
     else if (call === 'dm') await engine.dm(author, arg, flag === 'atTimeout');
+    else if (call === 'team') await engine.team(author, arg);
     else await engine[call](arg);
     if (flag !== 'now') await quiet();
   }

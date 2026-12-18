@@ -55,9 +55,22 @@ export function narrate(event: ActivityEvent, who: string | null): Narration | n
       return say(text ?? `Couldn’t read ${chat}: not resent`, `delivery check after 1 min · ${check}`, check);
     }
     case 'waiting_for_reply': {
+      if (!d.wakeAt) return null; // the reply was already in: the next line is about it
       const hours = Math.round((new Date(d.wakeAt as Date).getTime() - event.at.getTime()) / HOUR);
       return say(`Sleeping until ${who ?? 'they'} replies (up to ${hours} h)`, `${run} · waiting · a timer in the row, nothing running`);
     }
+    case 'send_resent':
+      return say('Sent once more, the only resend allowed', 'sends · checking → queued · attempt 2 of 2');
+    case 'rate_limited':
+      return say('Instagram said slow down: sends wait, nothing dropped', 'account breaker · open until the retry time');
+    case 'breaker_opened':
+      return say('Instagram login expired: sends held until the account reconnects', 'account breaker · open · token_expired');
+    case 'breaker_closed':
+      return say('Account reconnected: held sends go out', 'account breaker · closed');
+    case 'automation_paused':
+      return say('Automation paused: new comments start nothing, replies are kept, sends wait', 'automations.status · paused');
+    case 'automation_resumed':
+      return say('Automation resumed: waiting sends go out', 'automations.status · live');
     case 'reply_received':
       return d.recovered
         ? say('Reply found by reading the chat', 'webhook lost · conversation read before the timeout')

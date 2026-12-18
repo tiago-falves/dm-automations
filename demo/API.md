@@ -20,7 +20,7 @@ A reset keeps every automation: it empties the world and publishes them all agai
 - POST /sim/comment {author, text} -> {commentId}             someone comments on the post (author is a display name: "Ana")
 - POST /sim/dm {author, text, atTimeout?}                     the commenter writes a DM; atTimeout: at the very instant their reply timer fires
 - POST /sim/team-dm {author, text}                             the owner's team types to the person by hand: their run ends taken_over
-- POST /sim/reconnect                                          the customer reconnects: closes the account breaker, held sends go out
+- POST /sim/reconnect                                          the customer reconnects: new login (tokenExpired off), breaker closed, held sends go out
 - POST /sim/automation/pause | /resume                         pause or resume the selected automation (a reset keeps it, live)
 - POST /sim/faults {any subset of the booleans below} -> all of them. They stay on until switched off.
     duplicateWebhooks  every webhook delivered twice (each is stored once)

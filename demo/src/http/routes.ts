@@ -88,7 +88,8 @@ export function simRoutes(sim: Simulation): Routes {
       const { author, text } = parse(message, body);
       await sim.teamDm(author, text);
     },
-    'POST /sim/reconnect': () => sim.world.app.accounts.reconnect(sim.world.accountId),
+    // Reconnecting gives the account a new login, so the expired-login fault ends with it.
+    'POST /sim/reconnect': () => (sim.setFaults({ tokenExpired: false }), sim.world.app.accounts.reconnect(sim.world.accountId)),
     'POST /sim/automation/pause': () => sim.world.app.automations.pause(sim.world.selected),
     'POST /sim/automation/resume': () => sim.world.app.automations.resume(sim.world.selected),
     'POST /sim/viral': async ({ body }) => {

@@ -77,7 +77,7 @@ function show(demo) {
 
 // The examples on the demo account, minus the free guide until the engine drops it.
 const state = await ready;
-autos = await Promise.all(state.automations.filter(a => !/free guide/i.test(a.name)).map(a => graph(a.id)));
+autos = await Promise.all(state.automations.map(a => graph(a.id)));
 auto = autos[0];
 build(auto, $('introGraph'));
 for (const a of autos) { const b = document.createElement('button'); b.textContent = a.name.split(':')[0]; b.a = a; b.onclick = () => choose(a); $('pick').append(b); }

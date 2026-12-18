@@ -18,6 +18,10 @@ export const engine = {
   faults: f => post('/sim/faults', f),
   skip: hours => post('/sim/clock/skip', {hours}),
   viral: count => post('/sim/viral', {count}),
+  team: (author, text) => post('/sim/team-dm', {author, text}),
+  reconnect: () => post('/sim/reconnect'),
+  pause: () => post('/sim/automation/pause'),
+  resume: () => post('/sim/automation/resume'),
 };
 
 // GET /automations/:id in the page's node shape: {type, label, next: {outcome: id | 'end:result'}}.
