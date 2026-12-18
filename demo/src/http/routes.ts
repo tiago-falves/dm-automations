@@ -8,6 +8,7 @@ import type { InboundEvent } from '../ports.ts';
 import { found, HttpError, parse, Reply, type Routes } from './server.ts';
 
 const id = z.coerce.number().int().positive();
+const recordingKey = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
 
 // What the existing receiver hands over once it has verified Meta's signature and normalised the payload.
 const common = { accountId: id, eventId: z.string().min(1), userId: z.string().min(1), text: z.string(), at: z.coerce.date() };
@@ -69,6 +70,13 @@ const message = z.object({ author: z.string().trim().min(1).max(40), text: z.str
 export function simRoutes(sim: Simulation): Routes {
   return {
     'GET /sim/state': () => sim.state(),
+    // A scenario's first real run, kept so later visitors see it at once. First write wins; a reset keeps them.
+    'GET /sim/recordings/:key': async ({ params }) => new Reply(200, await sim.recording(parse(recordingKey, params.key))), // null: not kept yet
+    'PUT /sim/recordings/:key': async ({ params, body }) => {
+      const kept = await sim.keepRecording(parse(recordingKey, params.key), parse(z.record(z.string(), z.unknown()), body));
+      if (!kept) throw new HttpError(409, 'already kept');
+      return new Reply(201, undefined);
+    },
     'GET /sim/events': ({ headers, res }) => events(sim, Number(headers['last-event-id']) || 0, res),
     'POST /sim/automation/select': async ({ body }) => {
       const selected = parse(z.object({ id }), body).id;

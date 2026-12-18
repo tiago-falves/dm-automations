@@ -31,6 +31,8 @@ A reset keeps every automation: it empties the world and publishes them all agai
     rateLimited        Instagram refuses for now (sends wait 60 s, then retry)
     tokenExpired       the login expired (sends held until /sim/reconnect)
     readFails          the check can't read the chat (send marked unknown, never resent, flagged)
+- GET /sim/recordings/:key -> stored JSON, or null if not kept yet; PUT /sim/recordings/:key {any JSON, <=1 MB} -> 201 | 409 if kept already
+                                                               key: 1-64 of [A-Za-z0-9-]. A scenario's first real run; first write wins; resets keep it
 - POST /sim/clock/skip {hours} -> {now}                        jump ahead (a delivery check is due 1 minute after a send)
 - POST /sim/viral {count: 1..20000} -> 202 {count}             a crowd comments the selected automation's keyword within seconds.
                                                                If it waits for a reply, one fan in four answers with an email.

@@ -24,6 +24,13 @@ export const engine = {
   resume: () => post('/sim/automation/resume'),
 };
 
+// A scenario's first real run is kept on the server, so later visitors see it at once (see API.md).
+const recordingUrl = key => '/sim/recordings/' + encodeURIComponent(key);
+export const recordings = {
+  get: async key => { const r = await fetch(recordingUrl(key)).catch(() => null); return r?.ok ? r.json() : null; },
+  save: (key, recording) => fetch(recordingUrl(key), {method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify(recording)}).catch(() => {}),
+};
+
 // GET /automations/:id in the page's node shape: {type, label, next: {outcome: id | 'end:result'}}.
 const TYPE = {comment_keyword: 'trigger', branch: 'branch', send_dm: 'send_dm', wait_for_reply: 'wait', capture_email: 'capture'};
 export async function graph(id) {

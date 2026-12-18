@@ -65,7 +65,7 @@ export function httpServer(routes: Routes, webDir?: string): Server {
       const match = route.method === method && route.pattern.exec(url.pathname);
       if (!match) continue;
       const params = Object.fromEntries(route.names.map((name, i) => [name, decodeURIComponent(match[i + 1]!)]));
-      const body = method === 'POST' ? await readJson(req) : undefined;
+      const body = method === 'POST' || method === 'PUT' ? await readJson(req) : undefined;
       const result = await route.handler({ params, body, headers: req.headers, res });
       if (res.headersSent) return; // the handler streams
       if (result instanceof Reply) return send(res, result.status, result.body);

@@ -1,5 +1,5 @@
 // Wiring: intro / demo, the automation picker, the scenario list, and panel 3. Nothing animates.
-import {ready, graph} from './api.js';
+import {ready, graph, recordings} from './api.js';
 import {build, fit, mk} from './graph.js';
 import {SCENARIOS} from './scenarios.js';
 import {play as run} from './run.js';
@@ -30,7 +30,14 @@ async function play(s) {
     const other = autos.find(x => x !== a);
     // Shown while it plays: the events whose conversation the page already knows.
     const progress = (events, {runs}) => { if (scenario === s && auto === a) { steps = toSteps(events.filter(e => !e.runId || runs.some(r => r.id === e.runId)), a, runs); render(); $('log').append(mk('running', 'Still running…')); } };
-    cache.set(k, busy = busy.catch(() => {}).then(() => run(a, other, s.script, progress)).then(r => toSteps(r.events, a, r.state.runs)));
+    // The key changes whenever the script does, so a kept recording always matches the scenario shown.
+    const key = a.id + '-' + [...JSON.stringify([s.name, s.script])].reduce((h, c) => Math.imul(h, 31) + c.charCodeAt(0) | 0, 7).toString(36);
+    const record = () => busy = busy.catch(() => {}).then(() => run(a, other, s.script, progress)).then(r => {
+      const rec = {events: r.events, runs: r.state.runs.map(({id, automationId, path}) => ({id, automationId, path}))};
+      recordings.save(key, rec);
+      return rec;
+    });
+    cache.set(k, recordings.get(key).then(rec => rec ?? record()).then(r => toSteps(r.events, a, r.runs)));
   }
   $('log').replaceChildren(mk('running', 'Running…')); paint(-1);
   let st;

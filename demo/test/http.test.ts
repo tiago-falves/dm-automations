@@ -140,3 +140,14 @@ async function open(lastEventId?: number) {
     close: () => controller.abort(),
   };
 }
+
+test('A recording is kept once: the first write wins and a reset keeps it', async () => {
+  const at = `${url}/sim/recordings/pricing-happy`;
+  const put = (body: unknown) => fetch(at, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  assert.equal(await (await fetch(at)).json(), null, 'not kept yet: null, not a 404 the browser would log');
+  assert.equal((await put({ events: [1], runs: [] })).status, 201);
+  assert.equal((await put({ events: [2], runs: [] })).status, 409);
+  await fetch(`${url}/sim/reset`, { method: 'POST' });
+  assert.deepEqual(await (await fetch(at)).json(), { events: [1], runs: [] });
+  assert.equal((await fetch(`${url}/sim/recordings/bad key!`)).status, 400);
+});

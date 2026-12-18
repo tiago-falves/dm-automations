@@ -29,6 +29,7 @@ const EXAMPLES: Definition[] = ['pricing-automation.json', 'examples/webinar-ask
 });
 
 export const HANDLE = 'studio.nova';
+const MAX_RECORDINGS = 200; // the page has about 50 (scenarios x automations); a cap keeps strangers from filling the disk
 const POST_ID = 'post_1'; // the fake Instagram's one post
 
 // Simulated time runs this fast during a viral burst: 675 private replies an hour is then about 40 a second, which
@@ -219,6 +220,28 @@ export class Simulation {
       queue: { ...queue!, perHour: BUDGETS.private_reply.perHour },
       faults: this.setFaults({}),
     };
+  }
+
+  // Recordings: each scenario's first real run, kept in a demo-only table that a reset never clears.
+
+  async recording(key: string): Promise<unknown> {
+    await this.#recordingsTable();
+    return (await this.#pool.query('select body from demo_recordings where key = $1', [key])).rows[0]?.body ?? null;
+  }
+
+  /** False when the key is already kept, or the demo already keeps as many as it allows. */
+  async keepRecording(key: string, body: unknown): Promise<boolean> {
+    await this.#recordingsTable();
+    const { rowCount } = await this.#pool.query(
+      `insert into demo_recordings (key, body) select $1, $2 where (select count(*) from demo_recordings) < ${MAX_RECORDINGS}
+       on conflict do nothing`,
+      [key, body],
+    );
+    return rowCount === 1;
+  }
+
+  #recordingsTable(): Promise<unknown> {
+    return this.#pool.query('create table if not exists demo_recordings (key text primary key, body jsonb not null, at timestamptz not null default now())');
   }
 
   // People. Instagram knows them by id, so each name gets a stable one.
