@@ -2,6 +2,8 @@
 
 **[Watch the short introduction (video)](https://www.loom.com/share/3346a9bc47ec4315bb922d345661b8c9)**
 
+Please focus mainly on the system design below. A [live demo](https://dm-automations-production.up.railway.app) with a few use-case scenarios is available as a companion.
+
 Backend design for automations that start when someone comments on a post: reply under the comment, ask for an email by DM, wait for the answer, send a link. The brief states that receiving and sending already exist, so this design covers everything in between.
 
 This page is the summary, organised by the four areas the brief asks for: **[architecture](#1-architecture)**, **[data model](#2-data-model)**, **[execution model](#3-execution-model)**, and **[reliability and concurrency](#4-reliability-and-concurrency)**. Each section links to the matching section of [DETAILED_DESIGN.md](DETAILED_DESIGN.md), which covers it in depth.
@@ -126,7 +128,7 @@ Plan, questions and scope: [Detailed design §8](DETAILED_DESIGN.md#8-build-orde
 
 ## Working demo
 
-The design above is the submission. As a companion, a small demo illustrates how it handles a few edge cases: **[live demo](https://dm-automations-production.up.railway.app)**. It is deliberately minimal and is not a production implementation.
+A small [live demo](https://dm-automations-production.up.railway.app) illustrates how the design handles a few edge cases. It is deliberately minimal and is not a production implementation.
 
 Pick an automation and a scenario: a normal conversation, a reply and a timeout arriving together, a worker dying mid-send, a viral post. The page shows the path taken through the graph and what the system did at each step. Behind it run the engine from this design, on Postgres, and a pretend Instagram that fails on purpose.
 
