@@ -30,7 +30,7 @@ export async function openDatabase(): Promise<Database> {
 /** Loads schema.sql into an empty database. */
 export async function migrate(pool: pg.Pool): Promise<void> {
   const { rows } = await pool.query(`select to_regclass('public.runs') as runs`);
-  if (rows[0].runs === null) await pool.query(readFileSync(new URL('../schema.sql', ROOT), 'utf8'));
+  if (rows[0].runs === null) await pool.query(readFileSync(new URL('schema.sql', ROOT), 'utf8'));
 }
 
 /** A clean slate: every row gone, ids from 1 again. */

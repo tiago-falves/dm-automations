@@ -23,7 +23,7 @@ interface Definition {
 }
 
 /** The examples every demo starts with, in this order. Automations created through the API are added after them. */
-const EXAMPLES: Definition[] = ['../pricing-automation.json', 'examples/webinar-ask-twice.json'].map((file) => {
+const EXAMPLES: Definition[] = ['pricing-automation.json', 'examples/webinar-ask-twice.json'].map((file) => {
   const { name, description, start, nodes } = JSON.parse(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'));
   return { name, description, graph: { start, nodes } };
 });

@@ -55,7 +55,7 @@ The platform provides a fixed set of blocks (send a DM, wait for a reply, read a
 
 <p align="center"><img src="img/pricing-flow.svg" alt="Example: the pricing automation as its owner built it. The normal path runs down the left; not delivered, no reply and no email each lead straight to a named result on the right" width="860"></p>
 
-Details: [Detailed design §3](DETAILED_DESIGN.md#3-data-model) · [`schema.sql`](schema.sql) · [`pricing-automation.json`](pricing-automation.json)
+Details: [Detailed design §3](DETAILED_DESIGN.md#3-data-model) · [`schema.sql`](demo/schema.sql) · [`pricing-automation.json`](demo/pricing-automation.json)
 
 ## 3. Execution model
 
@@ -109,7 +109,7 @@ Details: [Detailed design §5.3](DETAILED_DESIGN.md#53-viral-posts-and-rate-limi
 
 Every database rule has been tested against Postgres 16: all 18 attempts to break them are refused. Each behaviour in this section also has a test against the working engine ([see the working demo](#working-demo)).
 
-Details: [Detailed design §5.4–5.5](DETAILED_DESIGN.md#54-when-things-fail) · [`schema-tests.sql`](schema-tests.sql)
+Details: [Detailed design §5.4–5.5](DETAILED_DESIGN.md#54-when-things-fail) · [`schema-tests.sql`](demo/schema-tests.sql)
 
 ---
 
@@ -134,4 +134,4 @@ Pick an automation and a scenario: a normal conversation, a reply and a timeout 
 
 How it is built, how to run it and what the tests prove: [Detailed design §9](DETAILED_DESIGN.md#9-the-working-demo).
 
-**Files:** [DETAILED_DESIGN.md](DETAILED_DESIGN.md) · [schema.sql](schema.sql) · [schema-tests.sql](schema-tests.sql) · [pricing-automation.json](pricing-automation.json) · [AI_USAGE.md](AI_USAGE.md) (my work and the AI's)
+**Files:** [DETAILED_DESIGN.md](DETAILED_DESIGN.md) · [schema.sql](demo/schema.sql) · [schema-tests.sql](demo/schema-tests.sql) · [pricing-automation.json](demo/pricing-automation.json) · [AI_USAGE.md](AI_USAGE.md) (my work and the AI's)

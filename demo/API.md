@@ -6,7 +6,7 @@ JSON is camelCase. Times are ISO strings in SIMULATED time. Actions answer 204 (
 A bad body answers 400 `{error, details: ["field: problem"]}`; an unknown id 404.
 
 ## Automations on the demo account
-The demo starts with two examples, in this order: `../pricing-automation.json` (keyword "pricing") and
+The demo starts with two examples, in this order: `pricing-automation.json` (keyword "pricing") and
 `examples/webinar-ask-twice.json` ("webinar"). Each node may carry a `label`, the owner's name for the step. Automations created with
 `POST /automations` are added after them. ALL of them are live at once on the one account (the publish checks refuse
 a keyword another automation already has), so a comment with any automation's keyword starts that automation.

@@ -24,7 +24,7 @@ export function graphFrom(file: string): Graph {
   return { start, nodes };
 }
 
-export const pricingGraph = () => graphFrom('../pricing-automation.json');
+export const pricingGraph = () => graphFrom('pricing-automation.json');
 
 export interface RunRow {
   id: number;

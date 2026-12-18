@@ -93,7 +93,7 @@ The picture's table names map to the schema in [3.2](#32-tables).
 
 <p align="center"><img src="img/pricing-flow.svg" alt="The pricing automation: happy path in the left column, fallbacks to the right, every path ending in a named result" width="860"></p>
 
-The reasons for a graph are in the [README](README.md#2-data-model). The stored example is [`pricing-automation.json`](pricing-automation.json).
+The reasons for a graph are in the [README](README.md#2-data-model). The stored example is [`pricing-automation.json`](demo/pricing-automation.json).
 
 #### Outcomes and results
 
@@ -158,7 +158,7 @@ One validator, used by the dashboard, the API and the MCP tools:
 
 <p align="center"><img src="img/data-model.svg" alt="The tables and how they relate" width="860"></p>
 
-Full definitions with comments: [`schema.sql`](schema.sql).
+Full definitions with comments: [`schema.sql`](demo/schema.sql).
 
 | Table (name in the pictures) | What it holds, and what its constraints guarantee |
 |---|---|
@@ -239,7 +239,7 @@ I use Ana from the pricing example throughout.
 
 1. **A lock per person.** Each person is one `contacts` row per account. Every change to that person's runs starts with `SELECT ... FOR UPDATE` on that row, inside a transaction of a few milliseconds with no network call. Two workers never change Ana's runs at the same time; different people never wait on each other.
 2. **A step number.** Every run has a `step_seq` that rises on every move, and every job and timer carries the value it was made for. Anything that arrives late or twice, such as a timer that fires after the reply, sees a newer number and does nothing.
-3. **Database rules as the backstop.** Unique keys and checks in [`schema.sql`](schema.sql) refuse the bad write even if the code has a bug, so a race fails a transaction instead of sending a wrong message.
+3. **Database rules as the backstop.** Unique keys and checks in [`schema.sql`](demo/schema.sql) refuse the bad write even if the code has a bug, so a race fails a transaction instead of sending a wrong message.
 
 Locks are always taken in one order (account for a publish, then the person, then the send budget), and every transaction sets a short lock timeout, so no two transactions can wait on each other.
 
@@ -327,7 +327,7 @@ The same Meta page adds a volume ceiling: an Instagram professional account that
 
 ### 5.5 Guarantees and tests
 
-"Database" means a constraint in [`schema.sql`](schema.sql) refuses the bad write, so a bug fails a transaction instead of sending a wrong message.
+"Database" means a constraint in [`schema.sql`](demo/schema.sql) refuses the bad write, so a bug fails a transaction instead of sending a wrong message.
 
 | | Guarantee · enforced by |
 |---|---|
@@ -341,7 +341,7 @@ The same Meta page adds a volume ceiling: an Instagram professional account that
 | G8 | Meta's windows and limits are checked before every send · Run engine, validator and Send queue |
 | G9 | Every run ends, though a late reply may reopen it · validator, stored timers and the sweeper |
 
-**Constraint tests.** [`schema-tests.sql`](schema-tests.sql) tries to break each database rule on Postgres 16. All 18 attempts are refused: a duplicate webhook, a second run from one comment, a second open run, editing or deleting a version, a run on another automation's version, going live without a version or without `live_since`, three kinds of incoherent run, an ended run with no result, a second send from one step, a second private or public reply to one comment, `sending` without a time, a third attempt, and reopening a run while a newer one is open. It also checks that a budget hands out exactly as many tickets as it holds, that a timed-out run can reopen, and the pick order.
+**Constraint tests.** [`schema-tests.sql`](demo/schema-tests.sql) tries to break each database rule on Postgres 16. All 18 attempts are refused: a duplicate webhook, a second run from one comment, a second open run, editing or deleting a version, a run on another automation's version, going live without a version or without `live_since`, three kinds of incoherent run, an ended run with no result, a second send from one step, a second private or public reply to one comment, `sending` without a time, a third attempt, and reopening a run while a newer one is open. It also checks that a budget hands out exactly as many tickets as it holds, that a timed-out run can reopen, and the pick order.
 
 **Scenario tests.** Real Postgres, the real engine, a fake platform that can delay, duplicate, reorder and drop events, and a fake clock, so a 24-hour wait takes milliseconds. Each scenario also runs with the worker killed at every commit point. What the working demo already tests: [§9](#9-the-working-demo).
 
@@ -458,14 +458,15 @@ npm test           # about 20 minutes with the chaos and viral tests; npm run te
 
 | Where | What |
 |---|---|
+| `demo/schema.sql`, `demo/schema-tests.sql` | The tables and constraints, loaded as written, and the attempts to break them |
 | `demo/src/core` | The pure part: the graph, one file per block, the interpreter, the publish checks, Meta's delivery rules. No I/O, so each piece is tested as a plain function |
 | `demo/src/engine` | The engine on Postgres: the Matcher, `advance()`, the Sender with its budgets and delivery check, the sweep for timers and the catch-up |
 | `demo/src/adapters` | The pretend Instagram, the clock, the database connection |
 | `demo/src/http`, `demo/src/demo` | The webhook and automation routes, and the demo page's controls |
-| `demo/examples`, `pricing-automation.json` | The two automations loaded at start, pricing and webinar; any valid graph runs the same way |
+| `demo/examples`, `demo/pricing-automation.json` | The two automations loaded at start, pricing and webinar; any valid graph runs the same way |
 | `demo/web`, `demo/API.md` | The demo page, and the routes it drives |
 
-The platform, the clock and the activity feed sit behind interfaces (`demo/src/ports.ts`), so tests swap in a pretend Instagram and a fake clock. The database deliberately does not: the engine is built on Postgres guarantees (row locks, unique indexes), and [`schema.sql`](schema.sql) is loaded as written.
+The platform, the clock and the activity feed sit behind interfaces (`demo/src/ports.ts`), so tests swap in a pretend Instagram and a fake clock. The database deliberately does not: the engine is built on Postgres guarantees (row locks, unique indexes), and [`schema.sql`](demo/schema.sql) is loaded as written.
 
 The pretend Instagram keeps comments, DM threads and comment replies in memory, applies Meta's rules (one private reply per comment, DMs only inside the 24-hour window), echoes every message the account sends, and records every message that reached it, which is what the tests check for duplicates. Each fault can be switched on alone: duplicated or lost webhooks, a call that times out after delivering, a call that dies before reaching it, slow calls, rate limits, an expired login, and failing reads.
 
