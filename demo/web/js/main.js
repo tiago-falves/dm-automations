@@ -11,7 +11,7 @@ const GROUPS = []; for (const s of SCENARIOS) typeof s === 'string' ? GROUPS.pus
 let autos = [], auto, els = {}, scenario = GROUPS[0].items[0], open = GROUPS[0], steps = [];
 const cache = new Map(); let busy = Promise.resolve();
 // Hidden: scenarios the engine has no primitive for yet, and the "email known" one on a graph with no such branch.
-const fits = s => !s.needs || s.needs === 'known' && Object.values(auto.nodes).some(n => n.type === 'branch');
+const fits = s => !s.needs || Object.values(auto.nodes).some(n => n.type === 'branch');
 
 function paint(i) {
   Object.values(els).forEach(e => e.classList.remove('done', 'now'));

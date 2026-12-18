@@ -40,6 +40,9 @@ export function build(a, host) {
       j.p.setAttribute('d', j.side ? `M${f.l} ${f.y}H${f.l - 20}V${y}H${t.x}` : `M${f.x} ${f.b}V${y}H${t.x}`);
       if (j.label) { const x = document.createElementNS(NS, 'text'); x.textContent = j.label; x.setAttribute('x', f.l - 3); x.setAttribute('y', f.y - 5); svg.append(x); }
     }
+    // A label on a join to the left can be wider than the margin: widen the margin and draw again.
+    const over = Math.max(0, ...[...svg.querySelectorAll('text')].map(t => 4 - t.getBBox().x));
+    if (over) { wrap.style.paddingLeft = parseFloat(getComputedStyle(wrap).paddingLeft) + over + 'px'; host.wire(); }
   };
   host.wire();
   return els;

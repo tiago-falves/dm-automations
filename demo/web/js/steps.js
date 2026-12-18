@@ -7,8 +7,12 @@ const LINE = {
   send_recorded: 'db', email_saved: 'db', no_email: 'db', waiting_for_reply: 'db', run_started: 'db', run_ended: 'db', timed_out: 'db',
   sent: 'out', send_unconfirmed: 'out',
   duplicate_ignored: 'guard', already_in_conversation: 'guard', send_checked: 'guard', run_reopened: 'guard', catch_up_found: 'guard', queue: 'guard',
-  worker_crashed: 'bad', send_failed: 'bad', step_retried: 'bad', send_expired: 'bad',
+  send_resent: 'guard', breaker_closed: 'guard', automation_paused: 'guard', automation_resumed: 'guard',
+  worker_crashed: 'bad', send_failed: 'bad', step_retried: 'bad', send_expired: 'bad', rate_limited: 'bad', breaker_opened: 'bad',
 };
+// Events about the account or the automation, not one conversation: their own step, at the block where things stand.
+const ACCOUNT = {rate_limited: 'Instagram says slow down', breaker_opened: 'Instagram login expires', breaker_closed: 'The owner reconnects the account',
+  automation_paused: 'The owner pauses the automation', automation_resumed: 'The owner resumes it'};
 
 export function toSteps(events, g, runs) {
   const N = g.nodes, steps = [], mine = new Map(runs.filter(r => r.automationId === g.id).map(r => [r.id, {path: r.path, at: -1}]));
@@ -42,7 +46,9 @@ export function toSteps(events, g, runs) {
     }
     // A second copy of a webhook belongs to the step it would have disturbed.
     else if (e.kind === 'duplicate_ignored' && last) [key, title] = [last.key, last.title];
+    else if (ACCOUNT[e.kind]) [key, title] = [last?.key ?? g.start, ACCOUNT[e.kind]];
     else if (e.kind === 'viral' || e.kind === 'queue') title = 'The post goes viral';
+    else if (e.kind === 'reply_received' && !steps.length) title = 'An older message from ' + e.author;
     else if (e.kind === 'reply_received' || e.kind === 'run_reopened') [key, title] = [waitAt, e.author + ' replies'];
     else if (e.detail?.kind === 'comment_reply') title = 'Public reply under the comment';
     if (last && last.key === key && last.title === title && !last.title.startsWith('Result')) last.lines.push(line);

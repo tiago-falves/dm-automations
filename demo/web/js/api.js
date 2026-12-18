@@ -1,4 +1,4 @@
-// The only file that knows the engine's URLs and wire format (docs/demo-api.md).
+// The only file that knows the engine's URLs and wire format (API.md).
 const post = async (path, body) => {
   const r = await fetch(path, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body ?? {})});
   if (!r.ok) throw new Error(path + ' answered ' + r.status);
@@ -38,9 +38,7 @@ export async function graph(id) {
       type === 'send_dm' ? (c.text.includes('?') ? (asks++ ? 'Ask once more' : 'Ask for email') : 'Send the link') :
       type === 'wait' ? 'Wait for reply · ' + (c.timeout ?? '24h').replace(/(\d)([a-z])/, '$1 $2') : 'Read the email')};
   }
-  // A branch draws first the outcome that leads, on its way, to the other one: the usual path goes down.
-  const reaches = (from, to, seen = {}) => from === to || !!nodes[from] && !seen[from] && (seen[from] = 1) && Object.values(nodes[from].next).some(t => reaches(t, to, seen));
-  for (const n of Object.values(nodes)) if (n.type === 'branch')
-    n.next = Object.fromEntries(Object.entries(n.next).sort(([, a], [, b]) => reaches(b, a) - reaches(a, b)));
+  // The first outcome continues down the page, so an end is never first; otherwise the JSON's order stands.
+  for (const n of Object.values(nodes)) n.next = Object.fromEntries(Object.entries(n.next).sort(([, a], [, b]) => a.startsWith('end:') - b.startsWith('end:')));
   return {id: g.id, name: g.name, keyword: g.nodes[g.start].config.keywords[0], start: g.start, nodes};
 }
