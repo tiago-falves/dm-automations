@@ -10,7 +10,7 @@ const KIND = {in: 'event', db: 'database', out: 'Instagram', guard: 'protection'
 const GROUPS = []; for (const s of SCENARIOS) typeof s === 'string' ? GROUPS.push({name: s, items: []}) : GROUPS[GROUPS.length - 1].items.push(s);
 let autos = [], auto, els = {}, scenario = GROUPS[0].items[0], open = GROUPS[0], steps = [];
 const cache = new Map(); let busy = Promise.resolve();
-// Hidden: scenarios the engine has no primitive for yet, and the "email known" one on a graph with no such branch.
+// Hidden: the "email known" scenario on a graph with no such branch.
 const fits = s => !s.needs || Object.values(auto.nodes).some(n => n.type === 'branch');
 
 function paint(i) {
@@ -28,7 +28,9 @@ async function play(s) {
   const a = auto, k = a.id + '/' + s.name;
   if (!cache.has(k)) {
     const other = autos.find(x => x !== a);
-    cache.set(k, busy = busy.catch(() => {}).then(() => run(a, other, s.script)).then(r => toSteps(r.events, a, r.state.runs)));
+    // Shown while it plays: the events whose conversation the page already knows.
+    const progress = (events, {runs}) => { if (scenario === s && auto === a) { steps = toSteps(events.filter(e => !e.runId || runs.some(r => r.id === e.runId)), a, runs); render(); $('log').append(mk('running', 'Still running…')); } };
+    cache.set(k, busy = busy.catch(() => {}).then(() => run(a, other, s.script, progress)).then(r => toSteps(r.events, a, r.state.runs)));
   }
   $('log').replaceChildren(mk('running', 'Running…')); paint(-1);
   let st;
@@ -75,7 +77,7 @@ function show(demo) {
   if (demo) choose(auto);
 }
 
-// The examples on the demo account, minus the free guide until the engine drops it.
+// The automations on the demo account.
 const state = await ready;
 autos = await Promise.all(state.automations.map(a => graph(a.id)));
 auto = autos[0];

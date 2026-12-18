@@ -16,13 +16,15 @@ async function quiet() {
   }
 }
 
-export async function play(auto, other, script, author = 'Ana') {
+// progress(events, state) is called as events arrive, so a long scenario shows its first steps at once.
+export async function play(auto, other, script, progress, author = 'Ana') {
   await engine.select(auto.id);
   await quiet();
   const events = [];
-  live.onActivity = e => events.push(e);
+  live.onActivity = e => { events.push(e); progress(events, live.state); };
   for (const [call, arg, flag] of script) {
     if (call === 'comment') await engine.comment(author, arg === 'other' ? other.keyword : arg ?? auto.keyword);
+    else if (call === 'dm' && flag === 'ifWaiting') { if (live.state.runs.some(r => r.status === 'waiting')) await engine.dm(author, arg); }
     else if (call === 'dm') await engine.dm(author, arg, flag === 'atTimeout');
     else if (call === 'team') await engine.team(author, arg);
     else await engine[call](arg);
