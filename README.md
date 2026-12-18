@@ -1,5 +1,7 @@
 # Comment-to-DM automations
 
+**[Watch the short introduction (video)](https://www.loom.com/share/3346a9bc47ec4315bb922d345661b8c9)**
+
 Backend design for automations that start when someone comments on a post: reply under the comment, ask for an email by DM, wait for the answer, send a link. The brief states that receiving and sending already exist, so this design covers everything in between.
 
 This page is the summary, organised by the four areas the brief asks for: **[architecture](#1-architecture)**, **[data model](#2-data-model)**, **[execution model](#3-execution-model)**, and **[reliability and concurrency](#4-reliability-and-concurrency)**. Each section links to the matching section of [DETAILED_DESIGN.md](DETAILED_DESIGN.md), which covers it in depth.
@@ -15,7 +17,7 @@ This page is the summary, organised by the four areas the brief asks for: **[arc
 - Published versions are immutable, and each conversation stays on the version it started with.
 
 **Execution model**
-- A run is a database row that advances only when an event arrives. Waiting consumes no resources.
+- A conversation is a database row that advances only when an event arrives. Waiting consumes no resources.
 
 **Reliability and concurrency**
 - Every message is recorded before it is sent. If it is not confirmed, the conversation is checked; nothing is resent blindly.
@@ -103,7 +105,7 @@ Details: [Detailed design §5.3](DETAILED_DESIGN.md#53-viral-posts-and-rate-limi
 - **Meta never delivers a comment.** A catch-up check every 10 minutes finds it, and the once-only intake stops it from starting a second conversation.
 - **One conversation keeps failing** because of a bug. After three attempts it ends as `error` and is flagged; every other conversation carries on.
 
-Every database rule has been tested against Postgres 16: all 18 attempts to break them are refused. Each promise in this section also has a test against the working engine ([Run it](#a-working-demo)).
+Every database rule has been tested against Postgres 16: all 18 attempts to break them are refused. Each behaviour in this section also has a test against the working engine ([see the working demo](#working-demo)).
 
 Details: [Detailed design §5.4–5.5](DETAILED_DESIGN.md#54-when-things-fail) · [`schema-tests.sql`](schema-tests.sql)
 

@@ -16,7 +16,7 @@ export type ActivityKind =
   | 'comment_received' | 'duplicate_ignored' | 'catch_up_found'
   | 'run_started' | 'already_in_conversation'
   | 'send_queued' | 'send_recorded' | 'sent' | 'send_failed' | 'send_unconfirmed'
-  | 'send_checked' | 'send_resent' | 'send_expired' | 'rate_limited' | 'breaker_opened' | 'breaker_closed'
+  | 'send_checked' | 'send_resent' | 'send_expired' | 'send_unknown' | 'rate_limited' | 'breaker_opened' | 'breaker_closed'
   | 'waiting_for_reply' | 'reply_received' | 'email_saved' | 'no_email' | 'timed_out'
   | 'run_reopened' | 'taken_over' | 'run_ended' | 'step_retried'
   | 'automation_published' | 'automation_paused' | 'automation_resumed';

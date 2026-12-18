@@ -103,3 +103,13 @@ test('A message she wrote just before the question never answers it, even second
   assert.deepEqual(w.dmsTo('ana'), [QUESTION]);
   assert.equal((await w.runOf('ana')).result, 'no_reply');
 });
+
+test('An email she sends right after commenting, before the question goes out, is kept and used', async () => {
+  const w = await world(db.pool);
+  await w.comments('ana', 'pricing');
+  await w.writes('ana', 'ana@example.com');
+  await w.settle();
+
+  assert.deepEqual(w.dmsTo('ana'), [QUESTION, LINK]);
+  assert.equal((await w.runOf('ana')).result, 'link_sent');
+});

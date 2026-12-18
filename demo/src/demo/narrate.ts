@@ -42,6 +42,8 @@ export function narrate(event: ActivityEvent, who: string | null): Narration | n
       return say('Sent once', 'sends · sending → sent · budget ticket taken');
     case 'send_failed':
       return say(`Instagram refused the ${noun}`, 'sends · → failed');
+    case 'send_unknown':
+      return say(`Marked unknown: the ${noun} is never resent, the conversation carries on`, 'sends · checking → unknown · never retried');
     case 'send_expired':
       return say(`Past Meta’s deadline: ${noun} dropped, never sent`, 'sends · queued → expired');
     case 'send_unconfirmed':

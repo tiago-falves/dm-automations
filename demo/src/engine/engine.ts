@@ -207,16 +207,18 @@ export async function questionSentAt(sql: Sql, runId: number): Promise<Date | nu
 
 /**
  * The oldest unclaimed message sent after the run's question went out. An older one (an old "hi") never answers it,
- * nor does one we had already received when we asked, however close its timestamp.
+ * nor does one received before the comment that started the run, however close its timestamp. One that came after the comment but
+ * just before the question (she answered early) waits in the inbox and is used.
  */
 export async function inboxAnswer(ctx: Context, contact: Contact, runId: number, skip: number[] = []) {
   const askedAt = await questionSentAt(ctx, runId);
   if (!askedAt) return null;
   const inbox = await ctx.rows<{ id: number; text: string; at: Date }>(
     `select id, payload->>'text' as text, occurred_at as at from inbound_events
-      where contact_id = $1 and kind = 'message' and claimed_by_run_id is null and received_at >= $2
+      where contact_id = $1 and kind = 'message' and claimed_by_run_id is null
+        and id > (select trigger_event_id from runs where id = $2) -- stored after the comment that started the run
       order by occurred_at, id`,
-    [contact.id, askedAt],
+    [contact.id, runId],
   );
   return inbox.find((message) => !skip.includes(message.id) && isAnswerTo(askedAt, message.at)) ?? null;
 }

@@ -195,7 +195,7 @@ const SETTLES_FROM: Record<Outcome, SendStatus[]> = {
   expired: ['queued'],
 };
 
-const NOTE: Record<Outcome, ActivityKind | null> = { sent: 'sent', failed: 'send_failed', expired: 'send_expired', unknown: null };
+const NOTE: Record<Outcome, ActivityKind> = { sent: 'sent', failed: 'send_failed', expired: 'send_expired', unknown: 'send_unknown' };
 
 /**
  * A send's outcome is known, or known to be unknowable. Under the person's lock: record it once, move on the
@@ -209,8 +209,7 @@ export async function settleSend(ctx: Context, contact: Contact, send: Send, out
     [send.id, SETTLES_FROM[outcome], outcome, detail.messageId ?? null, detail.errorCode ?? null, ctx.now],
   );
   if (!settled) return; // it already settled
-  const note = NOTE[outcome];
-  if (note) ctx.note({ kind: note, accountId: send.accountId, userId: contact.userId, runId: send.runId, nodeId: stepNode(send.stepKey), detail: { sendKind: send.kind, text: send.text } });
+  ctx.note({ kind: NOTE[outcome], accountId: send.accountId, userId: contact.userId, runId: send.runId, nodeId: stepNode(send.stepKey), detail: { sendKind: send.kind, text: send.text } });
 
   // An unconfirmed send counts as sent: the run carries on, since a reply would prove it arrived.
   const delivered = outcome === 'sent' || outcome === 'unknown';

@@ -150,7 +150,7 @@ One validator, used by the dashboard, the API and the MCP tools:
 4. Every config matches its plug-in's schema and platform.
 5. Meta's rules on every path: a DM is either the run's first or follows a reply within 24 hours. A DM on a `no_reply` path is refused, because the person has not written in the last 24 hours.
 6. No keyword overlap with another live automation on the account (checked under a lock on the account).
-7. A maximum run time, from the longest path (11 days for the example). A run older than that can only mean an engine bug.
+7. A maximum run time, from the longest path (9 days for the example). A run older than that can only mean an engine bug.
 
 **For AI agents:** an agent drafts through the same API, receives each problem with its step id, and can simulate a conversation before it publishes ([Automations API](#2-architecture)).
 
@@ -233,7 +233,7 @@ What remains, to verify first: Meta could still deliver a call that our timeout 
 
 I use Ana from the pricing example throughout.
 
-<p align="center"><img src="img/concurrency.svg" alt="Ana's reply and her timer arrive together. Her conversation lock lets one in at a time. The reply wins; the other sees step 4 and does nothing" width="860"></p>
+<p align="center"><img src="img/concurrency.svg" alt="Ana's reply and her timer arrive together. Her lock lets one in at a time. The reply wins; the other sees step 4 and does nothing" width="860"></p>
 
 **Three tools, used everywhere.**
 
@@ -282,7 +282,7 @@ One question at a time per person. Several automations may run for one person, b
 
 ### 5.3 Viral posts and rate limits
 
-<p align="center"><img src="img/viral-post.svg" alt="20,000 comments go into one waiting line per account, ordered by deadline, then people mid-conversation, then new commenters, and leave at Meta's 750 per hour" width="860"></p>
+<p align="center"><img src="img/viral-post.svg" alt="20,000 comments go into one waiting line per account, ordered by deadline, then people mid-conversation, then new commenters, and leave at 675 per hour, under Meta's 750" width="860"></p>
 
 From [Meta's rate-limit page](https://developers.facebook.com/docs/graph-api/overview/rate-limiting/), per Instagram account:
 
@@ -427,7 +427,7 @@ After every test: no person got the same message twice from one step, every run 
 
 - *First:* the tables, dedup on receive, the engine, the send record with confirmation, and the simple form compiled to a graph. The pricing flow runs end to end.
 - *Second:* the conversation check, the send budget, the concurrency rules (reply precedence, late-reply reopen, pause), the validator, alerts, and the crash and burst tests. It survives crashes, duplicates and a viral post.
-- *After:* `simulate` for agents, new plug-ins (delay, webhook, DM-keyword trigger), and moving open runs to a new version when their steps are unchanged.
+- *After:* `simulate` for agents, new plug-ins (delay, webhook, DM-keyword trigger), and moving open runs to a new version when their steps are unchanged. Two things are left out on purpose until then: message variables, such as the person's name in a DM, and saving answers other than an email, such as a phone number, as named contact fields.
 
 **Questions for the team.**
 
@@ -441,7 +441,7 @@ After every test: no person got the same message twice from one step, every run 
 
 ## 9. The working demo
 
-A small version of this design that runs, to show the hard parts work: the engine on Postgres, following any automation's JSON graph; a pretend Instagram that can fail on purpose; and one page where you pick an automation and a scenario and watch each step. Three results stand out, each one a test below: nobody receives the same message twice, even when a worker is killed mid-send, freezes after recording a send, or races another worker, though Instagram, like Meta, has no idempotency key for DMs; 2,000 conversations under random faults on four workers lose and double nothing; and a 20,000-comment viral post leaves at 90% of Meta's hourly limit in about 30 hours, with nothing dropped and other accounts unaffected.
+A small version of this design that runs, to show the hard parts work: the engine on Postgres, following any automation's JSON graph; a pretend Instagram that can fail on purpose; and one page where you pick an automation and a scenario and watch each step. Three results stand out, each one a test below. Nobody receives the same message twice, even when a worker is killed mid-send, freezes after recording a send, or races another worker, though the pretend Instagram, like the real one, has no idempotency key for DMs. 2,000 conversations under random faults on four workers lose and double nothing. A 20,000-comment viral post leaves at 90% of Meta's hourly limit in about 30 hours, with nothing dropped and other accounts unaffected.
 
 ### Running it
 
@@ -450,7 +450,7 @@ cd demo
 npm install
 npm start          # http://localhost:3000, with its own Postgres; Node 22.18+, nothing to configure
 npm run story      # Ana's pricing conversation, step by step in the terminal
-docker run -d --name pg-test -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17
+docker run -d --name pg-test -p 5433:5432 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16
 npm test           # about 20 minutes with the chaos and viral tests; npm run test:quick takes a minute
 ```
 
@@ -475,7 +475,7 @@ The pretend Instagram keeps comments, DM threads and comment replies in memory, 
 |---|---|
 | `core.test.ts` | Blocks and checks as plain functions: keyword matching ignores case, accents and emoji; one address or none; the 24-hour rule and loops refused at publish; keyword clashes; only a reply sent after the question answers it |
 | `pricing.test.ts` | The pricing conversation end to end: the link, a returning person, a reply without an email, no reply, and an email two days late that reopens the run |
-| `promises.test.ts` | One test per promise in the README's section 4, named by the promise's own words: the send record, the delivery check (found, missing, unclear), reply against timeout, duplicates, edit and pause, take-over, the budget and its order, a crash, rate limits, an expired login, a lost comment webhook, a step that keeps failing |
+| `promises.test.ts` | One test per behaviour in the README's section 4, named in its own words: the send record, the delivery check (found, missing, unclear), reply against timeout, duplicates, edit and pause, take-over, the budget and its order, a crash, rate limits, an expired login, a lost comment webhook, a step that keeps failing |
 | `proof.test.ts` | A worker killed mid-send, whether or not Instagram got the message: delivered once. A worker frozen after recording a send: the others resend after a minute and the frozen one never calls late. Two automations asking at once: one question, both links. Four races run for real on two workers, 15 rounds each: reply against timeout, a duplicated comment, two comments in one second, a late email delivered twice |
 | `chaos.test.ts` | 2,000 seeded random people on four workers while webhooks are lost and duplicated, calls time out after delivering or die before it, and rate limits hit: each person has exactly one conversation, every send settles, every email got its link (or its failure is on record), and no message reached anyone twice |
 | `viral.test.ts` | 20,000 comments on one post: never over 750 in any hour, done in about 30 hours, a link mid-backlog within 5 seconds, another account's DM within 5 seconds |
@@ -486,6 +486,7 @@ The pretend Instagram keeps comments, DM threads and comment replies in memory, 
 - **Timers.** No pg-boss: a sweep reads `runs.wake_at` every 50 ms. That column is already the only copy of each timer, so the guarantees are the same; this is the step [§6](#6-running-it) plans at 10 times the load.
 - **One question at a time.** Same behaviour, different mechanism: instead of `contacts.turn_run_id`, a run that would ask while an older open run of the person asks waits at `waiting_for = 'start'` and rechecks every minute.
 - **`unknown` sends** are never resent and the run carries on, but they are not rechecked at 10 minutes, 1 hour and 6 hours.
+- **Still missing after the resend.** The design leaves this case open; the demo marks the send `failed` and the step takes `not_delivered`, never a third attempt.
 - **Automations API.** Over HTTP, only creating (which publishes at once) and reading automations. Pause and resume exist in the engine and the demo page drives them; Stop, validate on its own, simulate, run lists, run detail and retry are not built.
 - **Edits.** Open runs stay on their version; moving them to the new one is not built.
 - **Keyword overlap** is checked by exact keyword; if a comment still matches two automations, only the first starts a run.
