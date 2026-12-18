@@ -1,0 +1,69 @@
+{
+  "name": "Webinar: ask for email, ask again once",
+  "description": "Asks for an email, asks once more if the reply has none, then sends the invite.",
+  "start": "trigger",
+  "nodes": {
+    "trigger": {
+      "label": "Comment says “webinar”",
+      "type": "comment_keyword@1",
+      "config": {
+        "posts": "all",
+        "keywords": ["webinar"],
+        "match": "word",
+        "publicReply": {
+          "variants": ["Check your DMs!"],
+          "ifNoDm": "We couldn't DM you. Send us a message and we'll send the invite!"
+        }
+      },
+      "next": { "matched": "known" }
+    },
+    "known": {
+      "label": "Email already known?",
+      "type": "branch@1",
+      "config": { "if": "contact.email is set" },
+      "next": { "yes": "invite", "no": "ask" }
+    },
+    "ask": {
+      "label": "Ask for email",
+      "type": "send_dm@1",
+      "config": { "text": "Great! Which email should I send the webinar invite to?" },
+      "next": { "sent": "wait", "not_delivered": { "end": "dm_not_delivered" } }
+    },
+    "wait": {
+      "label": "Wait for reply · 24 h",
+      "type": "wait_for_reply@1",
+      "config": { "timeout": "24h" },
+      "next": { "replied": "capture", "no_reply": { "end": "no_reply" } }
+    },
+    "capture": {
+      "label": "Find the email",
+      "type": "capture_email@1",
+      "config": { "from": "wait.text", "saveToContact": true },
+      "next": { "email_received": "invite", "no_email": "again" }
+    },
+    "again": {
+      "label": "Ask once more",
+      "type": "send_dm@1",
+      "config": { "text": "Sorry, I couldn't find an email in that. Could you send just the address?" },
+      "next": { "sent": "wait2", "not_delivered": { "end": "dm_not_delivered" } }
+    },
+    "wait2": {
+      "label": "Wait for reply · 24 h",
+      "type": "wait_for_reply@1",
+      "config": { "timeout": "24h" },
+      "next": { "replied": "capture2", "no_reply": { "end": "no_reply" } }
+    },
+    "capture2": {
+      "label": "Find the email",
+      "type": "capture_email@1",
+      "config": { "from": "wait2.text", "saveToContact": true },
+      "next": { "email_received": "invite", "no_email": { "end": "replied_without_email" } }
+    },
+    "invite": {
+      "label": "Send the invite",
+      "type": "send_dm@1",
+      "config": { "text": "You're in! Here's your invite: https://example.com/webinar" },
+      "next": { "sent": { "end": "invited" }, "not_delivered": { "end": "dm_not_delivered" } }
+    }
+  }
+}

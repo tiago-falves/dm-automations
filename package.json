@@ -1,0 +1,23 @@
+{
+  "name": "comment-to-dm-automations",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/main.ts",
+    "story": "node src/demo/story.ts",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test:quick": "node --test --test-concurrency=1 test/core.test.ts test/examples.test.ts test/http.test.ts test/pricing.test.ts test/promises.test.ts test/proof.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "automationId": 1042,
+  "version": 3,
+  "account": {
+    "id": 77,
+    "platform": "instagram"
+  },
+  "name": "Pricing: comment to DM",
+  "description": "Asks for an email, unless it is already known, then sends the pricing link.",
+  "createdBy": "user:12",
+  "source": {
+    "template": "comment_to_dm@1",
+    "form": {
+      "keywords": [
+        "pricing"
+      ],
+      "posts": "all",
+      "publicReply": "Sent you a DM!",
+      "askForEmail": true,
+      "question": "Happy to send it! What's the best email for you?",
+      "linkMessage": "Here's our pricing: https://example.com/pricing"
+    }
+  },
+  "start": "trigger",
+  "nodes": {
+    "trigger": {
+      "label": "Comment says “pricing”",
+      "type": "comment_keyword@1",
+      "config": {
+        "posts": "all",
+        "keywords": [
+          "pricing"
+        ],
+        "match": "word",
+        "publicReply": {
+          "variants": [
+            "Sent you a DM!",
+            "Check your DMs!"
+          ],
+          "ifNoDm": "We couldn't DM you. Send us a message and we'll send it over!"
+        }
+      },
+      "next": {
+        "matched": "known"
+      }
+    },
+    "known": {
+      "label": "Email already known?",
+      "type": "branch@1",
+      "config": {
+        "if": "contact.email is set"
+      },
+      "next": {
+        "yes": "link",
+        "no": "ask"
+      }
+    },
+    "ask": {
+      "label": "Ask for email",
+      "type": "send_dm@1",
+      "config": {
+        "text": "Happy to send it! What's the best email for you?"
+      },
+      "next": {
+        "sent": "wait",
+        "not_delivered": {
+          "end": "dm_not_delivered"
+        }
+      }
+    },
+    "wait": {
+      "label": "Wait for reply · 24 h",
+      "type": "wait_for_reply@1",
+      "config": {
+        "timeout": "24h"
+      },
+      "next": {
+        "replied": "capture",
+        "no_reply": {
+          "end": "no_reply"
+        }
+      }
+    },
+    "capture": {
+      "label": "Find the email",
+      "type": "capture_email@1",
+      "config": {
+        "from": "wait.text",
+        "saveToContact": true
+      },
+      "next": {
+        "email_received": "link",
+        "no_email": {
+          "end": "replied_without_email"
+        }
+      }
+    },
+    "link": {
+      "label": "Send the link",
+      "type": "send_dm@1",
+      "config": {
+        "text": "Here's our pricing: https://example.com/pricing"
+      },
+      "next": {
+        "sent": {
+          "end": "link_sent"
+        },
+        "not_delivered": {
+          "end": "dm_not_delivered"
+        }
+      }
+    }
+  },
+  "computed": {
+    "asksQuestions": true,
+    "maxRunTimeHours": 216,
+    "maxRunTimePath": "ask (private-reply deadline 168h) + wait 24h + link (24h window)"
+  }
+}
